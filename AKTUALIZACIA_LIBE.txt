@@ -1,0 +1,4 @@
+Aktualizácia firemných údajov – 26.11.2026
+VOP a GDPR sú stále pracovné verzie, nie sú pripravené na finálne právne schválenie. Doplniť storno, platnosť voucherov, vek, vodičské oprávnenie, poistenie, lehoty GDPR a dodávateľov. Firemné registračné údaje prevzaté z pôvodných PDF, nezávislé overenie ešte potrebné.
+NOTIFICATION_EMAIL v Netlify ponechať drift.academy.slovakia@gmail.com. SMTP prihlasovacie údaje nemeníme. Verejná schránka info@drift-academy.sk musí byť funkčná.
+Automatická fakturácia a PDF voucher nie sú v dodanom backende implementované. Platobné údaje sú v administrácii a pracovných VOP, nie je zavedená automatická výzva na úhradu.
