@@ -1,0 +1,109 @@
+{
+  "booking": {
+    "vouchers": [],
+    "events": [],
+    "requests": [],
+    "config": {
+      "providers": [
+        "Drift Academy",
+        "Zľavomat",
+        "Najzážitky",
+        "Zľavadňa",
+        "Adrop"
+      ],
+      "cars": [
+        {
+          "id": "car1",
+          "name": "Auto 1",
+          "active": true
+        },
+        {
+          "id": "car2",
+          "name": "Auto 2",
+          "active": true
+        },
+        {
+          "id": "car3",
+          "name": "Auto 3",
+          "active": true
+        },
+        {
+          "id": "car4",
+          "name": "Auto 4",
+          "active": true
+        },
+        {
+          "id": "car5",
+          "name": "Auto 5",
+          "active": true
+        }
+      ],
+      "instructors": [],
+      "staff": [],
+      "step": 30,
+      "templates": {
+        "approved": {
+          "label": "Voucher schválený – Magic Link",
+          "subject": "Tvoj voucher je schválený!",
+          "body": "Ahoj {meno},\n\ntvoj voucher sme úspešne overili. Teraz si môžeš vybrať termín svojho driftového zážitku.\n\n❗ Ak momentálne nevidíš žiadne dostupné termíny, ešte neboli vyhlásené. Hneď ako zverejníme nový termín, budeme ťa informovať e-mailom.\n\nTím Drift Academy"
+        },
+        "magic": {
+          "label": "Magic Link",
+          "subject": "Tvoj osobný Magic Link",
+          "body": "Ahoj {meno},\nposielame ti tvoj osobný odkaz do Drift Academy."
+        },
+        "missing": {
+          "label": "Potrebujeme doplniť údaje",
+          "subject": "Doplnenie údajov k voucheru",
+          "body": "Ahoj {meno},\npotrebujeme doplniť údaje k tvojmu voucheru."
+        },
+        "event": {
+          "label": "Nový termín jazdenia",
+          "subject": "Nový termín driftových jázd",
+          "body": "Ahoj {meno},\nvyhlásili sme nový termín: {akcia}. Rezervuj si svoj čas cez Magic Link."
+        },
+        "cancel": {
+          "label": "Zrušenie akcie",
+          "subject": "Informácia o termíne",
+          "body": "Ahoj {meno},\ninformujeme ťa o zmene termínu."
+        }
+      }
+    }
+  },
+  "courses": {
+    "DRIFT BASIC": 60,
+    "DRIFT SEMI-PRO": 120,
+    "DRIFT PRO": 180
+  },
+  "clauses": [
+    [
+      "1. Predmet zmluvy",
+      "Poskytovateľ LIBE, s.r.o. zabezpečí účastníkovi driftový kurz podľa overeného voucheru a potvrdeného termínu na vyhradenej ploche. Trvanie zahŕňa inštruktáž a priebeh kurzu podľa jeho podmienok. Vodičský preukaz sa pre jazdu na uzavretej ploche nevyžaduje; na verejnú komunikáciu sa s vozidlom nevychádza."
+    ],
+    [
+      "2. Riziká motoristického športu",
+      "Účastník berie na vedomie, že driftovanie je riziková činnosť. Môže dôjsť k strate kontroly nad vozidlom, kolízii, technickej poruche, poškodeniu majetku alebo vážnemu zraneniu vrátane trvalých následkov či smrti. Účasť je dobrovoľná. Účastník môže jazdu kedykoľvek ukončiť."
+    ],
+    [
+      "3. Bezpečnosť a povinnosti účastníka",
+      "Účastník dodrží pokyny inštruktorov, pravidlá areálu, použije predpísané ochranné pomôcky a bezpečnostné pásy. Nezúčastní sa pod vplyvom alkoholu, drog alebo iných látok ovplyvňujúcich schopnosť jazdiť. Pred jazdou oznámi inštruktorovi okolnosti, ktoré môžu ohroziť bezpečnosť, bez povinnosti uvádzať diagnózu do tejto zmluvy. Poskytovateľ môže jazdu z bezpečnostných dôvodov prerušiť alebo odmietnuť."
+    ],
+    [
+      "4. Poistenie a zodpovednosť",
+      "V cene zážitku nie je zahrnuté individuálne úrazové poistenie účastníka ani havarijné poistenie kryjúce škodu spôsobenú driftovaním. Účastník bol na túto skutočnosť upozornený. Zodpovedá za škodu spôsobenú vlastným protiprávnym konaním alebo porušením bezpečnostných pokynov v rozsahu ustanovenom zákonom. Povinné poistenie alebo záruku voči tretím osobám musí poskytovateľ zabezpečiť, ak to vyžaduje zákon. Poskytovateľ zodpovedá za plnenie svojich zákonných povinností; táto zmluva nevylučuje ani neobmedzuje zákonné práva účastníka, najmä nároky pri ujme na zdraví alebo smrti spôsobenej konaním či opomenutím poskytovateľa."
+    ],
+    [
+      "5. Termín a zmeny",
+      "Dátum, čas a miesto jazdy sa preberajú z potvrdenej rezervácie v zákazníckom portáli. Samostatné zrušenie rezervácie je možné najneskôr 72 hodín pred začiatkom akcie. Neskoršiu zmenu môže účastník vyžiadať prostredníctvom portálu. Zákonné spotrebiteľské práva zostávajú zachované."
+    ],
+    [
+      "6. Osobné údaje",
+      "Prevádzkovateľom je LIBE, s.r.o. Údaje slúžia na identifikáciu účastníka, prípravu a plnenie zmluvy, bezpečnú organizáciu zážitku a ochranu právnych nárokov. Podrobnosti o právnom základe, dobách uchovávania a právach sú v informáciách o ochrane osobných údajov na drift-academy.sk. Kontakt: info@drift-academy.sk."
+    ],
+    [
+      "7. Podpis",
+      "Účastník potvrdí správnosť údajov a oboznámenie s pravidlami a rizikami elektronickým podpisom prostredníctvom systému Drift Academy na mieste pred jazdou. Uloženie údajov samo osebe nie je podpisom. Pred jazdou sa overí totožnosť účastníka a aktuálnosť dokumentu."
+    ]
+  ],
+  "version": "DA-ZML-2026-02"
+}
