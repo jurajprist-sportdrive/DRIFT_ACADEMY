@@ -30,6 +30,7 @@ exports.handler=async e=>{try{
  if(!/^[a-f0-9-]{36}$/i.test(String(d.id||'')))return json(400,{error:'Neplatné ID'});
  const key='order-'+d.id, rec=await db.get(key,{type:'json'});
  if(!rec)return json(404,{error:'Objednávka neexistuje'});
+ const {state:portal}=await require('./_booking-core').read(db);const linked=portal.vouchers.find(v=>v.orderId===rec.id);if(linked&&(e.httpMethod==='DELETE'||['platnost_voucheru','cislo_voucheru','status','druh','partner','zazitok'].some(k=>d[k]!==undefined&&d[k]!==rec[k])))return json(409,{error:'Tento poukaz je prepojený s portálom. Uprav ho v nových Voucheroch.'});
  if(e.httpMethod==='DELETE'){
   if(rec.status==='Potvrdená'||rec.status==='Uplatnená')return json(409,{error:'Potvrdený voucher sa nesmie vymazať. Najskôr upravte jeho stav.'});
   if(d.confirm!==true)return json(400,{error:'Potvrďte odstránenie'});

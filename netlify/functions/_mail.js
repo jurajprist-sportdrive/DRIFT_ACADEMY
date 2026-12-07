@@ -11,11 +11,12 @@ function transport(){
  const port=Number(SMTP_PORT||465);
  return nodemailer.createTransport({host:SMTP_HOST,port,secure:port===465,auth:{user:SMTP_USER,pass:SMTP_PASSWORD},connectionTimeout:12000,greetingTimeout:12000,socketTimeout:20000});
 }
-async function send(to,subject,text,replyTo){
+async function send(to,subject,text,replyTo,html){
  if(!emailRe.test(String(to||'')))throw new Error('INVALID_RECIPIENT');
  const from=process.env.SMTP_FROM||process.env.SMTP_USER;
  const opts={from:`"DRIFT ACADEMY" <${from}>`,to,subject,text:text+"\n\nLIBE, s.r.o. | DRIFT ACADEMY\nMojš 518, 010 01 Mojš\nIČO: 36 408 158 | DIČ: 2021689472\nNie je platiteľom DPH\ninfo@drift-academy.sk | +421 905 399 266",replyTo:"info@drift-academy.sk"};
  if(replyTo&&emailRe.test(replyTo))opts.replyTo=replyTo;
+ if(html)opts.html=html;
  return transport().sendMail(opts);
 }
 function details(record){
@@ -34,4 +35,4 @@ async function notifyConfirmed(record){
  const cfg=await settings();const vars={id:clean(record.id),meno:clean(record.meno),priezvisko:clean(record.priezvisko),detaily:details(record),admin_url:'https://www.drift-academy.sk/admin'};
  const t=template(cfg,'confirmation',vars);await send(record.email,t.subject,t.body);
 }
-module.exports={notifyNew,notifyConfirmed};
+module.exports={notifyNew,notifyConfirmed,send};

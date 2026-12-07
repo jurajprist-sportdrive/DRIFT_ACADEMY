@@ -9,6 +9,7 @@ exports.handler=async e=>{try{
  let d;try{d=JSON.parse(e.body||'{}')}catch{return json(400,{error:'Neplatný formulár.'})}
  const typ=str(d.typ,60),meno=str(d.meno,80),priezvisko=str(d.priezvisko,80),email=str(d.email,254),telefon=str(d.telefon,40),zazitok=str(d.zazitok,150);
  if(!['Objednávka poukazu','Rezervácia voucheru','Dopyt'].includes(typ)||!meno||!priezvisko||!validEmail(email)||!telefon||!zazitok||d.privacy_acknowledgement!=='on')return json(400,{error:'Skontrolujte povinné údaje formulára.'});
+ if(typ==='Rezervácia voucheru')return json(409,{error:'Registruj voucher na /portal.html. Rezervácia je dostupná iba cez Magic Link.'});
  const cfg=await settings();
  if(typ==='Objednávka poukazu'&&!cfg.experienceTypes.includes(zazitok))return json(400,{error:'Neplatný druh zážitku.'});
  if(typ==='Rezervácia voucheru'&&(!str(d.cislo_voucheru,100)||!/^\d{4}-\d{2}-\d{2}$/.test(str(d.platnost_voucheru,10))))return json(400,{error:'Vyplňte číslo a platnosť voucheru.'});
