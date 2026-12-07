@@ -1,0 +1,68 @@
+name: ACTIVE24 - MySQL ulozisko
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: drift-academy-active24-storage
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Upload private MySQL library using verified SFTP
+        shell: bash
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_PORT: ${{ secrets.FTP_PORT }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          SSHPASS: ${{ secrets.FTP_PASSWORD }}
+          SFTP_HOST_FINGERPRINT: ${{ secrets.SFTP_HOST_FINGERPRINT }}
+        run: |
+          set -euo pipefail
+          : "${FTP_SERVER:?Missing FTP_SERVER}" "${FTP_PORT:?Missing FTP_PORT}" "${FTP_USERNAME:?Missing FTP_USERNAME}" "${SSHPASS:?Missing FTP_PASSWORD}" "${SFTP_HOST_FINGERPRINT:?Missing verified SFTP_HOST_FINGERPRINT}"
+          [[ "$SFTP_HOST_FINGERPRINT" =~ ^SHA256:[A-Za-z0-9+/]{43}$ ]]
+          [[ "$FTP_PORT" =~ ^[0-9]+$ ]]
+          command -v sshpass >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq sshpass; }
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          ssh-keyscan -T 15 -p "$FTP_PORT" "$FTP_SERVER" > "$tmp/scanned" 2>/dev/null
+          touch "$tmp/known_hosts"
+          while IFS= read -r line; do
+            [[ "$line" == \#* || -z "$line" ]] && continue
+            printf '%s\n' "$line" > "$tmp/key"
+            fp=$(ssh-keygen -E sha256 -lf "$tmp/key" | awk '{print $2}')
+            if [[ "$fp" == "$SFTP_HOST_FINGERPRINT" ]]; then
+              printf '%s\n' "$line" >> "$tmp/known_hosts"
+            fi
+          done < "$tmp/scanned"
+          if [[ ! -s "$tmp/known_hosts" ]]; then
+            echo 'Server fingerprint does not match the independently verified value.' >&2
+            exit 1
+          fi
+          chmod 600 "$tmp/known_hosts"
+          cat > "$tmp/batch" <<'SFTP'
+          cd /
+          cd web
+          cd ..
+          -mkdir private
+          cd private
+          put active24/mysql/da-mysql-store.php
+          ls -l da-mysql-store.php
+          bye
+          SFTP
+          sshpass -e sftp -b "$tmp/batch" -P "$FTP_PORT" \
+            -oBatchMode=no -oStrictHostKeyChecking=yes \
+            -oGlobalKnownHostsFile=/dev/null \
+            -oUserKnownHostsFile="$tmp/known_hosts" \
+            -oPreferredAuthentications=password,keyboard-interactive \
+            -oPubkeyAuthentication=no -oConnectTimeout=15 \
+            "$FTP_USERNAME@$FTP_SERVER"
+          echo 'Private MySQL library uploaded. No public files or customer records changed.'
