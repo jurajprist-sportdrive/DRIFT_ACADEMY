@@ -49,9 +49,7 @@ jobs:
           fi
           chmod 600 "$tmp/known_hosts"
           cat > "$tmp/batch" <<'SFTP'
-          cd /
-          cd web
-          cd ..
+          cd /drift-academy.sk
           -mkdir private
           cd private
           put active24/mysql/da-mysql-store.php
