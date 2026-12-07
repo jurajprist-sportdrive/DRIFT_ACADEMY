@@ -1,0 +1,8 @@
+/private/config.php
+/private/installer-key.txt
+/web/da-setup.php
+*.log
+*.bak
+*.sql.gz
+.env
+.env.*
