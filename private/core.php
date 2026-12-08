@@ -41,6 +41,7 @@ function configDefaults():array{return ['notificationEmail'=>'drift.academy.slov
 final class DAState {
  public function __construct(private object $store){}
  public function saveAttachment(string $key,array $data):void{if(($this->store->set($key,$data,true)['modified']??false)!==true)fail('Prílohu sa nepodarilo uložiť.',503);}
+ public function deleteAttachment(string $key):void{if(!preg_match('/^invoice-[a-f0-9-]{36}$/D',$key))throw new RuntimeException('Invalid attachment key');$this->store->delete($key);}
  public function readAttachment(string $key):?array{$r=$this->store->get($key);return $r?(array)$r['data']:null;}
  public function read():array{$x=$this->store->get('drift-academy-v3');if(!$x)return ['data'=>['booking'=>base(),'settings'=>configDefaults(),'orders'=>[]],'etag'=>null];$d=json_decode(json_encode($x['data'],JSON_THROW_ON_ERROR),true,512,JSON_THROW_ON_ERROR);return ['data'=>$d,'etag'=>$x['etag']];}
  public function mutate(callable $f):mixed{for($i=0;$i<8;$i++){$x=$this->read();$data=$x['data'];$ret=$f($data);$r=$this->store->set('drift-academy-v3',$data,$x['etag']===null,$x['etag']);if(($r['modified']??null)===true)return $ret;if(($r['modified']??null)!==false)fail('Úložisko nepotvrdilo zápis.',503);}fail('Súbežná zmena. Skús znova.',409);}
