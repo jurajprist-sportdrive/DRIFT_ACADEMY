@@ -241,4 +241,4 @@ window.daRefreshAdmin=()=>Promise.all([loadOrders(),loadReservations(),refreshPe
 const oldShow=show;show=function(logged){oldShow(logged);document.body.classList.toggle('is-logged',logged);if(logged)navigate(activePage)};
 const oldLoadCalendar=loadCalendar;loadCalendar=async function(){await oldLoadCalendar();renderUpcoming()};
 document.getElementById('topLogout').addEventListener('click',()=>document.getElementById('logout').click());
-</script><script src="/assets/booking-admin.js?v=20261208-reschedule"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script></body></html>
+</script><script src="/assets/booking-admin.js?v=20261208-change-limit"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script></body></html>
