@@ -1,6 +1,8 @@
 DirectoryIndex index.html index.php
 Options -Indexes
 RewriteEngine On
+# Hide retired public live-results pages; keep source and historical data intact.
+RewriteRule ^live(?:/|$) / [R=302,L,NC]
 RewriteRule ^api/(admin|booking|calendar|config|email-templates|orders|request|reservations)/?$ api.php?route=$1 [L,QSA]
 RewriteRule ^admin/?$ admin.html [L]
 RewriteRule ^(?:private|netlify|\.github|scripts|tests)(?:/|$) - [F,L,NC]
