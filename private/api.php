@@ -213,8 +213,18 @@ function deliverOrderCancellation(DAState $db,array $cfg,array $o):array{
  $r=$db->mutate(function(&$data)use($o,$ok){$i=indexof($data['orders'],$o['id']);if($i<0)return $o;$r=&$data['orders'][$i];if(($r['cancellationNoticeId']??null)===$o['cancellationNoticeId']){$r['cancellation_delivery']=$ok?'sent':'failed';if($ok)$r['cancellationSentAt']=now();audit($r,$ok?'E-mail o zrušení objednávky odoslaný':'Odoslanie e-mailu o zrušení objednávky nepotvrdené');}return $r;});
  unset($r['_sendCancellation']);return $r+($ok?[]:['warning'=>'Objednávka bola zrušená, ale odoslanie e-mailu sa nepodarilo potvrdiť. Kontaktuj zákazníka.']);
 }
+function externalVoucherRows(array $data):array{
+ $rows=[];
+ foreach($data['booking']['vouchers'] as $v){
+  if(($v['provider']??'')==='Drift Academy')continue;
+  $status=['pending'=>'Čakajúca','approved'=>'Potvrdená','booked'=>'Rezervovaný','used'=>'Uplatnená'][$v['status']]??'Čakajúca';
+  $rows[]=['id'=>$v['id'],'registration_id'=>$v['id'],'typ'=>'Externá registrácia','createdAt'=>$v['createdAt']??'','meno'=>$v['meno']??'','priezvisko'=>$v['priezvisko']??'','email'=>$v['email']??'','telefon'=>$v['telefon']??'','zazitok'=>$v['course']??'','cislo_voucheru'=>$v['number']??'','platnost_voucheru'=>$v['expiry']??'','druh'=>'Externý','partner'=>$v['provider']??'','status'=>$status,'display_status'=>$status,'reservation_date'=>$v['booking']['date']??'','reservation_time'=>$v['booking']['start']??'','poznamka'=>$v['note']??''];
+ }
+ return $rows;
+}
 function ordersApi(DAState $db,array $cfg,string $method,string $action,array $d):array{
  $id=$d['id']??($_GET['id']??null);
+ if($method==='GET'&&$action==='externalVouchers')return externalVoucherRows($db->read()['data']);
  if($method==='DELETE'&&$action==='')return deleteOrderRecord($db,$d);
  if($method==='GET'&&in_array($action,['invoice','voucherPdf','advancePdf'],true)){$o=orderById($db,$id);if($action==='advancePdf'){if(!advanceReady($o))fail('Zálohová faktúra nie je dostupná.',404);return ['__pdf'=>advancePdf($o),'__filename'=>'ZF-'.$o['cislo_voucheru'].'.pdf'];}if($action==='voucherPdf'){if(!issuedOrder($o))fail('Poukaz nie je vystavený.',404);return ['__pdf'=>voucherPdf($o),'__filename'=>'Drift-Academy-'.$o['cislo_voucheru'].'.pdf'];}if(empty($o['invoice']['key']))fail('Faktúra neexistuje.',404);$a=$db->readAttachment($o['invoice']['key']);if(!$a)fail('Faktúra neexistuje.',404);return ['__pdf'=>base64_decode($a['data'],true),'__filename'=>$a['name'],'__download'=>true];}
  if($method==='POST'&&$action==='prepare')return $db->mutate(function(&$data)use($id){$i=indexof($data['orders'],$id);if($i<0)fail('Objednávka neexistuje.',404);$o=&$data['orders'][$i];if(($o['typ']??'')==='Objednávka poukazu'&&empty($o['cislo_voucheru'])){$o['cislo_voucheru']=nextOrderNumber($data);audit($o,'Pridelené číslo poukazu');}return $o;});
