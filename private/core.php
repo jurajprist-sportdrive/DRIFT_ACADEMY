@@ -2,8 +2,8 @@
 declare(strict_types=1);
 date_default_timezone_set('Europe/Bratislava');
 require_once __DIR__.'/da-mysql-store.php';
-final class DAError extends RuntimeException { public function __construct(string $message,public int $status=400){parent::__construct($message);} }
-function fail(string $m,int $s=400): never {throw new DAError($m,$s);}
+final class DAError extends RuntimeException { public function __construct(string $message,public int $status=400,public string $errorCode=''){parent::__construct($message);} }
+function fail(string $m,int $s=400,string $code=''): never {throw new DAError($m,$s,$code);}
 function defaults():array{static $d;return $d??=json_decode(file_get_contents(__DIR__.'/defaults.json'),true,512,JSON_THROW_ON_ERROR);}
 function courses():array{return defaults()['courses'];}
 function base():array{return defaults()['booking']+['calendar'=>[],'legacyReservations'=>[],'mailJobs'=>[],'calendarRevision'=>''];}

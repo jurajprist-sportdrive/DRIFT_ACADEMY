@@ -31,7 +31,7 @@ function bookingApi(DAState $db,array $cfg,string $method,string $action,array $
  if($method==='GET'&&$action==='contractSample')return pdfResult(contractPdf([],[]));
  if($method==='POST'&&$action==='requestRegistrationLink')return requestRegistrationLink($db,$cfg,$d);
  if($method==='POST'&&$action==='registrationPrefill'){$data=$db->read()['data'];$o=registrationOrder($data,$cfg,$d['token']??null);return ['fields'=>registrationFields($o)];}
- if($method==='POST'&&$action==='register'){$v=$db->mutate(function(&$data)use($d,$cfg){$s=&$data['booking'];if(array_key_exists('registrationToken',$d)){$o=registrationOrder($data,$cfg,$d['registrationToken']);$d=array_replace($d,array_intersect_key(registrationFields($o),array_flip(['provider','course','number','expiry'])));}$v=voucherInput($d,$s['config']);if(($d['privacy']??false)!==true)fail('Potvrď oboznámenie s ochranou osobných údajov.');foreach($s['vouchers'] as $x)if($x['provider']===$v['provider']&&strcasecmp($x['number'],$v['number'])===0)fail('Tento voucher už evidujeme. Kontaktuj nás.',409);$v+=['id'=>uid(),'status'=>'pending','createdAt'=>now(),'history'=>[],'mails'=>[]];audit($v,'Registrácia voucheru',[],'Zákazník');$s['vouchers'][]=$v;return $v;});notifyAdmin($db,$cfg,'Nový voucher na overenie',$v['meno'].' '.$v['priezvisko']."\n".$v['provider'].' / '.$v['number']);http_response_code(201);return ['ok'=>true];}
+ if($method==='POST'&&$action==='register'){$v=$db->mutate(function(&$data)use($d,$cfg){$s=&$data['booking'];if(array_key_exists('registrationToken',$d)){$o=registrationOrder($data,$cfg,$d['registrationToken']);$d=array_replace($d,array_intersect_key(registrationFields($o),array_flip(['provider','course','number','expiry'])));}$v=voucherInput($d,$s['config']);if(($d['privacy']??false)!==true)fail('Potvrď oboznámenie s ochranou osobných údajov.');foreach($s['vouchers'] as $x)if($x['provider']===$v['provider']&&strcasecmp($x['number'],$v['number'])===0)duplicateRegistration($x,strcasecmp($x['email']??'',$v['email'])===0);$v+=['id'=>uid(),'status'=>'pending','createdAt'=>now(),'history'=>[],'mails'=>[]];audit($v,'Registrácia voucheru',[],'Zákazník');$s['vouchers'][]=$v;return $v;});notifyAdmin($db,$cfg,'Nový voucher na overenie',$v['meno'].' '.$v['priezvisko']."\n".$v['provider'].' / '.$v['number']);http_response_code(201);return ['ok'=>true];}
  if($method==='POST'&&in_array($action,['portal','contractPdf','contractSave','book','reschedule','cancel','change'],true)){
   if(in_array($action,['portal','contractPdf'],true)){$s=$db->read()['data']['booking'];$i=$action==='contractPdf'&&$admin&&$id?vindex($s,$id):magicIndex($s,$d['token']??null,$secret);$v=$s['vouchers'][$i];if($action==='portal')return portal($s,$v);if(empty($v['contract']['pdf']))fail('Zmluva zatiaľ nebola vyplnená.',404);return pdfResult(base64_decode($v['contract']['pdf'],true));}
   $v=$db->mutate(function(&$data)use($d,$secret,$action){$s=&$data['booking'];$i=magicIndex($s,$d['token']??null,$secret);$v=&$s['vouchers'][$i];if(in_array($action,['cancel','reschedule'],true)){assertCustomerChanges($v);if(($d['confirmed']??false)!==true)fail('Najprv potvrď zrušenie alebo zmenu rezervácie.',409);if(empty($v['booking']['id'])||($d['bookingId']??null)!==$v['booking']['id'])fail('Rezervácia sa medzičasom zmenila. Obnov stránku a skontroluj aktuálny termín.',409);}if($action==='contractSave'){if(!active($v)||$v['expiry']<day())fail('Voucher nie je aktívny.',409);contractPrepare($v,contractFields($d,$v));}if($action==='book'){book($s,$i,$d['eventId']??null,$d['start']??null);contractRefresh($v);}if($action==='reschedule'){reschedule($s,$i,$d['eventId']??null,$d['start']??null);contractRefresh($s['vouchers'][$i]);return $s['vouchers'][$i];}if($action==='cancel'){cancelBooking($s,$i);contractRefresh($v);}if($action==='change'){$msg=str($d['message']??'',2000);if(!$msg)fail('Napíš požiadavku.');$s['requests'][]=['id'=>uid(),'voucherId'=>$v['id'],'message'=>$msg,'at'=>now(),'status'=>'open'];audit($v,'Požiadavka na zmenu',[],'Zákazník');}return $v;});$r=[];if($action==='book')$r=bookingConfirm($db,$cfg,$v);if(in_array($action,['cancel','reschedule'],true))$r=reservationNotice($db,$cfg,$v,latestCancelled($v),$action==='reschedule'?$v['booking']:null);if(in_array($action,['book','change'],true))notifyAdmin($db,$cfg,'Drift Academy – '.$action,$v['meno'].' '.$v['priezvisko'].' · '.$v['number']);$s=$db->read()['data']['booking'];return portal($s,$s['vouchers'][vindex($s,$v['id'])])+$r;}
@@ -91,11 +91,17 @@ function deleteOrderRecord(DAState $db,array $d):array{
 }
 function registrationToken(array $o,array $cfg):string{return hash_hmac('sha256','drift-register:'.$o['id'].':'.$o['cislo_voucheru'].':'.strtolower($o['email']),$cfg['session_secret']);}
 function registrationLink(array $o,array $cfg):string{return publicBase($cfg).'/portal.html#register-'.registrationToken($o,$cfg);}
+function duplicateRegistration(array $v,bool $knownCustomer=false):never{
+ if($knownCustomer&&($v['status']??'')==='pending')fail('Tvoj voucher už čaká na overenie. Nová registrácia nie je potrebná.',409,'voucher_pending');
+ if($knownCustomer&&in_array($v['status']??'',['approved','booked'],true))fail('Voucher už je overený. Použi Magic Link z e-mailu.',409,'voucher_verified');
+ if($knownCustomer&&($v['status']??'')==='used')fail('Tento voucher už bol uplatnený. Ak potrebuješ pomoc, kontaktuj nás.',409,'voucher_used');
+ fail('Tento voucher už evidujeme. Kontaktuj nás.',409);
+}
 function registrationOrder(array $data,array $cfg,mixed $token):array{
  if(!is_string($token)||!preg_match('/^[a-f0-9]{64}$/D',$token))fail('Neplatný registračný odkaz.',401);
  foreach($data['orders'] as $o)if(issuedOrder($o)&&$o['status']==='Potvrdená'&&hash_equals(registrationToken($o,$cfg),$token)){
  if($o['platnost_voucheru']<day())fail('Platnosť poukazu uplynula. Kontaktuj nás.',409);
- foreach($data['booking']['vouchers'] as $v)if(($v['orderId']??null)===$o['id']||($v['provider']==='Drift Academy'&&strcasecmp($v['number'],$o['cislo_voucheru'])===0))fail('Tento poukaz už bol zaregistrovaný. Po overení použi Magic Link z e-mailu.',409);
+ foreach($data['booking']['vouchers'] as $v)if(($v['orderId']??null)===$o['id']||($v['provider']==='Drift Academy'&&strcasecmp($v['number'],$o['cislo_voucheru'])===0))duplicateRegistration($v,true);
  return $o;}
  fail('Neplatný alebo neaktívny registračný odkaz.',401);
 }
@@ -106,7 +112,7 @@ function requestRegistrationLink(DAState $db,array $cfg,array $d):array{
  $o=$db->mutate(function(&$data)use($number,$email){
   foreach($data['orders'] as &$o){
    if(!issuedOrder($o)||$o['status']!=='Potvrdená'||$o['platnost_voucheru']<day()||strcasecmp($o['cislo_voucheru'],$number)!==0||strcasecmp($o['email']??'',$email)!==0)continue;
-   foreach($data['booking']['vouchers'] as $v)if(($v['orderId']??null)===$o['id']||($v['provider']==='Drift Academy'&&strcasecmp($v['number'],$number)===0))return null;
+   foreach($data['booking']['vouchers'] as $v)if(($v['orderId']??null)===$o['id']||($v['provider']==='Drift Academy'&&strcasecmp($v['number'],$number)===0))duplicateRegistration($v,true);
    if(!empty($o['registrationLinkRequestedAt'])&&time()-strtotime($o['registrationLinkRequestedAt'])<600)return null;
    $o['registrationLinkRequestedAt']=now();return $o;
   }return null;
