@@ -64,7 +64,10 @@ function ordersDataApi(DAState $db,string $method,array $d):array{if($method==='
  if(in_array($old['status'],['Potvrdená','Uplatnená'],true)&&!in_array($r['status'],['Potvrdená','Uplatnená'],true))fail('Vystavený poukaz nemožno vrátiť medzi čakajúce objednávky.',409);
  if(($old['voucher_delivery']??'')==='sending'&&time()-strtotime($old['deliveryAttemptAt']??'now')<=300)fail('Prebieha odosielanie poukazu.',409);if($r['status']==='Potvrdená'&&$old['status']==='Čakajúca'){if(empty($r['invoice']['key']))fail('Pred potvrdením prilož ostrú faktúru z Poštára.');if(!isset(courses()[$r['zazitok']])||!dateok($r['platnost_voucheru'])||$r['platnost_voucheru']<day())fail('Pred potvrdením vyber platný kurz a vyplň platnosť poukazu.');if(!$r['cislo_voucheru'])$r['cislo_voucheru']=nextOrderNumber($data);$r['voucher_delivery']='pending';$r['issuedAt']=now();}
  if(!in_array($old['status'],['Potvrdená','Uplatnená'],true)&&$r['status']==='Uplatnená')fail('Najprv potvrď objednávku.');if($old['status']==='Zrušená'&&$r['status']==='Potvrdená')fail('Najprv vráť objednávku medzi čakajúce.');
- }if($changes=diff($old,$r,array_keys($r)))audit($r,'Úprava voucheru',$changes);return $r;});}
+ }$cancelled=$old['status']!=='Zrušená'&&$r['status']==='Zrušená'&&($r['typ']??'')!=='Manuálny voucher';
+ if($cancelled){$r['cancellationNoticeId']=uid();$r['cancellation_delivery']='sending';$r['cancellationAttemptAt']=now();}
+ if($changes=diff($old,$r,array_keys($r)))audit($r,'Úprava voucheru',$changes);
+ return $r+($cancelled?['_sendCancellation'=>true]:[]);});}
 
 function removeVoucherRecords(array &$s,array $ids,array $legacyIds=[]):void{
  $recipientIds=array_merge($ids,array_map(fn($id)=>'legacy:'.$id,$legacyIds));
@@ -150,6 +153,15 @@ function deliverIssuedOrder(DAState $db,array $cfg,string $id,bool $retry=false)
  }catch(Throwable $e){error_log('Drift Academy voucher delivery failed');}
  return $db->mutate(function(&$data)use($id,$ok){$i=indexof($data['orders'],$id);if($i<0)fail('Objednávka neexistuje.',404);$o=&$data['orders'][$i];$o['voucher_delivery']=$ok?'sent':'failed';if($ok)$o['voucherSentAt']=now();audit($o,$ok?'Poukaz odoslaný':'Odoslanie poukazu nepotvrdené');return $o;})+($ok?[]:['warning'=>'Poukaz je vystavený, ale SMTP nepotvrdilo odoslanie. Pred opakovaním over doručenie.']);
 }
+function deliverOrderCancellation(DAState $db,array $cfg,array $o):array{
+ $subject='Zrušenie objednávky – DRIFT ACADEMY';
+ $body="Dobrý deň, ".$o['meno'].",\n\nveľmi nás mrzí, ale vaša objednávka na ".$o['zazitok']." bola zrušená. Ospravedlňujeme sa za prípadné komplikácie.\n\n".(!empty($o['cislo_voucheru'])?'Číslo objednávky/poukazu: '.$o['cislo_voucheru']."\n\n":'')."Prosíme, kontaktujte nás, aby sme spoločne našli riešenie.\n\nTelefón: +421 905 399 266\nE-mail: info@drift-academy.sk\n\nĎakujeme za pochopenie.\nTím DRIFT ACADEMY";
+ $esc=fn($s)=>htmlspecialchars($s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+ $html='<div style="background:#111;color:#fff;padding:28px;font:16px Arial;line-height:1.55"><h2 style="color:#a3e635">DRIFT ACADEMY</h2><h1>Zrušenie objednávky</h1><p style="white-space:pre-wrap">'.$esc($body).'</p><a style="display:inline-block;background:#a3e635;color:#111;padding:14px;font-weight:bold;text-decoration:none" href="mailto:info@drift-academy.sk">KONTAKTUJTE NÁS</a></div>';
+ $ok=false;try{$ok=smtpSend($cfg,$o['email'],$subject,$body,$html);}catch(Throwable){error_log('Drift Academy order cancellation email failed');}
+ $r=$db->mutate(function(&$data)use($o,$ok){$i=indexof($data['orders'],$o['id']);if($i<0)return $o;$r=&$data['orders'][$i];if(($r['cancellationNoticeId']??null)===$o['cancellationNoticeId']){$r['cancellation_delivery']=$ok?'sent':'failed';if($ok)$r['cancellationSentAt']=now();audit($r,$ok?'E-mail o zrušení objednávky odoslaný':'Odoslanie e-mailu o zrušení objednávky nepotvrdené');}return $r;});
+ unset($r['_sendCancellation']);return $r+($ok?[]:['warning'=>'Objednávka bola zrušená, ale odoslanie e-mailu sa nepodarilo potvrdiť. Kontaktuj zákazníka.']);
+}
 function ordersApi(DAState $db,array $cfg,string $method,string $action,array $d):array{
  $id=$d['id']??($_GET['id']??null);
  if($method==='DELETE'&&$action==='')return deleteOrderRecord($db,$d);
@@ -160,7 +172,7 @@ function ordersApi(DAState $db,array $cfg,string $method,string $action,array $d
  if($method==='POST'&&$action==='sendRegistrationLink'){$data=$db->read()['data'];$i=indexof($data['orders'],$id);if($i<0)fail('Poukaz neexistuje.',404);$o=$data['orders'][$i];if(!issuedOrder($o)||$o['status']!=='Potvrdená')fail('Poukaz nie je aktívny.',409);registrationOrder($data,$cfg,registrationToken($o,$cfg));$ok=sendRegistrationEmail($cfg,$o);$db->mutate(function(&$data)use($id,$ok){$i=indexof($data['orders'],$id);if($i>=0)audit($data['orders'][$i],$ok?'Registračný odkaz odoslaný':'Odoslanie registračného odkazu nepotvrdené');});return ['ok'=>$ok]+($ok?[]:['warning'=>'Odoslanie registračného odkazu nebolo potvrdené.']);}
  if($method==='POST'&&$action==='sendVoucher')return deliverIssuedOrder($db,$cfg,(string)$id,true);
  if($action!=='')fail('Neznáma akcia.',404);
- $r=ordersDataApi($db,$method,$d);if($method==='PATCH'&&($r['voucher_delivery']??'')==='pending')return deliverIssuedOrder($db,$cfg,$r['id']);return $r;
+ $r=ordersDataApi($db,$method,$d);if($method==='PATCH'&&!empty($r['_sendCancellation'])){unset($r['_sendCancellation']);return deliverOrderCancellation($db,$cfg,$r);}if($method==='PATCH'&&($r['voucher_delivery']??'')==='pending'&&$r['status']==='Potvrdená')return deliverIssuedOrder($db,$cfg,$r['id']);return $r;
 }
 
 function place(string $x):string{return preg_match('/pezinsk/i',$x)?'Paddock Pezinská Baba':(preg_match('/sadka|prievidz/i',$x)?'Sadka Events Prievidza':'Iné');}
