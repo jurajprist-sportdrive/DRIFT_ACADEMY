@@ -308,4 +308,4 @@ detailBackdrop.addEventListener('click',e=>{if(e.target===detailBackdrop)hideDet
 document.getElementById('detailAction').addEventListener('click',()=>{const name=currentDetail;hideDetail();if(Object.prototype.hasOwnProperty.call(prices,name))openModal(name);else openModal(name,'Dopyt')});
 document.addEventListener('click',e=>{const d=e.target.closest('[data-detail]');if(d)showDetail(d.dataset.detail)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&detailBackdrop.classList.contains('open'))hideDetail()});
-</script><link rel="stylesheet" href="/assets/booking.css"><script src="/assets/booking-public.js"></script></body></html>
+</script><link rel="stylesheet" href="/assets/booking.css"><script src="/assets/booking-public.js?v=20261208-buy"></script></body></html>
