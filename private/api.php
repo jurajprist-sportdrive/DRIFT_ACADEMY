@@ -36,7 +36,8 @@ function bookingApi(DAState $db,array $cfg,string $method,string $action,array $
  if(!array_key_exists('registrationToken',$d))limitVoucherLookup($cfg);
  $v=$db->mutate(function(&$data)use($d,$cfg){$s=&$data['booking'];if(($d['privacy']??false)!==true)fail('Potvrď oboznámenie s ochranou osobných údajov.');
  $number=str($d['number']??'',120);$o=array_key_exists('registrationToken',$d)?registrationOrder($data,$cfg,$d['registrationToken']):registrationByNumber($data,$number);
- $v=registrationContact($d)+($o?['provider'=>'Drift Academy','course'=>$o['zazitok'],'number'=>$o['cislo_voucheru'],'expiry'=>$o['platnost_voucheru']]:['provider'=>'','course'=>'','number'=>$number,'expiry'=>'']);
+ $v=registrationContact($d)+($o?['provider'=>'Drift Academy','course'=>$o['zazitok'],'number'=>$o['cislo_voucheru'],'expiry'=>$o['platnost_voucheru']]:['provider'=>'','course'=>str($d['course']??'',100),'number'=>$number,'expiry'=>'']);
+ if(!$o&&!isset(courses()[$v['course']]))fail('Vyber driftový kurz uvedený na poukaze.');
  if($o){$v=voucherInput($v,$s['config']);$v['registrationOrderId']=$o['id'];}
  foreach($s['vouchers'] as $x)if(strcasecmp($x['number'],$v['number'])===0&&($x['provider']===$v['provider']||$x['provider']===''||$v['provider']===''))duplicateRegistration($x,strcasecmp($x['email']??'',$v['email'])===0);
  $v+=['id'=>uid(),'status'=>'pending','createdAt'=>now(),'history'=>[],'mails'=>[]];audit($v,'Registrácia voucheru',[],'Zákazník');$s['vouchers'][]=$v;return $v;});
